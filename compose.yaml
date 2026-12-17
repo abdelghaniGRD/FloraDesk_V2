@@ -1,27 +1,27 @@
-# ------------------------------------------------------------
-#  MySQL 8.4 dans Docker - environnement de développement local
-#  Démarrer :  docker compose up -d
-#  Arrêter  :  docker compose stop
-# ------------------------------------------------------------
 services:
   db:
     image: mysql:8.4
     container_name: floradesk-db
     restart: unless-stopped
+
     environment:
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
       MYSQL_DATABASE: ${MYSQL_DATABASE}
       MYSQL_USER: ${MYSQL_USER}
       MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+
     command:
       - --character-set-server=utf8mb4
       - --collation-server=utf8mb4_unicode_ci
+
     ports:
-      - "${MYSQL_PORT:-3306}:3306"
+      - "${MYSQL_PORT:-3307}:3306"
       - "${MYSQLX_PORT:-33060}:33060"
+
     volumes:
       - mysql_data:/var/lib/mysql
       - ./init:/docker-entrypoint-initdb.d:ro
+
     healthcheck:
       test:
         - CMD-SHELL
@@ -30,6 +30,28 @@ services:
       timeout: 5s
       retries: 10
       start_period: 30s
+
+  backend:
+    build: ./backend
+    container_name: floradesk_php
+    restart: unless-stopped
+
+    ports:
+      - "8000:80"
+
+    volumes:
+      - ./backend/public:/var/www/html
+
+    environment:
+      DB_HOST: db
+      DB_PORT: 3306
+      DB_NAME: ${MYSQL_DATABASE}
+      DB_USER: ${MYSQL_USER}
+      DB_PASSWORD: ${MYSQL_PASSWORD}
+
+    depends_on:
+      db:
+        condition: service_healthy
 
 volumes:
   mysql_data:
